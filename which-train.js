@@ -92,6 +92,11 @@
             if (!emuNo) {
                 continue;
             }
+            // 只允许字母、数字、连字符、下划线，防止恶意内容
+            emuNo = emuNo.replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!emuNo) {
+                continue;
+            }
             var spans = lsDiv.querySelectorAll('span');
             for (var j = 0; j < spans.length; j++) {
                 var originalText = spans[j].textContent.trim();
