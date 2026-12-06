@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         哪辆火车
 // @namespace    http://tampermonkey.net/
-// @version      1.0
+// @version      1.1
 // @description  在12306余票查询页面上收集所有车次号，并从 api.rail.re 获取车底信息打印到控制台（哪辆火车）
 // @author       cyrxdzj
 // @match        https://kyfw.12306.cn/otn/leftTicket/init*
@@ -144,16 +144,33 @@
 
     /**
      * 调整页面布局，为显示 emu_no 腾出空间
+     *
+     * 注意：12306 在打开经停站弹窗 success 回调里会执行
+     *   $(".ticket-info").filter("div").attr("style", "");
+     * 把所有车次信息单元格的行内样式清空。如果宽度写在 style 属性上，
+     * 会被一并抹掉；此时 .ls 仍是 92px，总宽度超出 354px 的 .ticket-info，
+     * 导致「历时」列换行到车次下方、行高翻倍、整张表错位。
+     * 因此宽度必须用带 !important 的样式表规则，不能依赖行内样式。
+     */
+    var LAYOUT_STYLE_ID = 'which-train-layout-style';
+
+    function ensureLayoutStyle() {
+        if (document.getElementById(LAYOUT_STYLE_ID)) {
+            return;
+        }
+        var style = document.createElement('style');
+        style.id = LAYOUT_STYLE_ID;
+        style.textContent =
+            '.t-list td .ticket-info { width: 374px !important; }' +
+            '.t-list td .ticket-info .ls { width: 92px !important; }';
+        (document.head || document.documentElement).appendChild(style);
+    }
+
+    /**
+     * 调整表头「历时」列宽，使其与加宽后的车次信息单元格（374px）对齐
      */
     function adjustLayout() {
-        var lsDivs = document.getElementsByClassName('ls');
-        for (var i = 0; i < lsDivs.length; i++) {
-            lsDivs[i].style.width = '92px';
-        }
-        var ticketInfos = document.getElementsByClassName('ticket-info');
-        for (var i = 0; i < ticketInfos.length; i++) {
-            ticketInfos[i].style.width = '374px';
-        }
+        ensureLayoutStyle();
         var ths = document.querySelectorAll('th');
         for (var i = 0; i < ths.length; i++) {
             if (ths[i].innerText.trim() === '历时') {
@@ -169,9 +186,13 @@
 
     function checkAndFetch() {
         var currentNumbers = collectTrainInfo();
-        if (currentNumbers && currentNumbers !== previousTrainNumbers) {
+        if (!currentNumbers) {
+            return;
+        }
+        // 表头可能在列表重新渲染时被重置，所以即使车次没变也要校准布局
+        adjustLayout();
+        if (currentNumbers !== previousTrainNumbers) {
             previousTrainNumbers = currentNumbers;
-            adjustLayout();
             fetchTrainInfo(currentNumbers);
         }
     }
