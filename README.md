@@ -46,6 +46,10 @@
 
 车底数据来自 [rail.re](https://rail.re/)，接口地址为 `https://api.rail.re/train/`。本项目只负责查询和展示，不保证数据的实时性、完整性或接口的持续可用性。
 
+## 鸣谢
+
+感谢 [rail.re](https://rail.re/) 提供车底数据查询服务。rail.re 背后的开源项目是 [moerail](https://github.com/arnie97/moerail)，感谢项目作者和所有贡献者。
+
 ## 注意事项
 
 - 仅适用于 12306 电脑版余票查询页；12306 页面结构变化可能导致脚本失效。
